@@ -56,7 +56,7 @@ each.** Median transactions to detection:
 total, seed 7, including a post-flush backing-memory check for the
 cache) produced **0 scoreboard mismatches**.
 
-**Tests:** 59 pytest tests, all passing, covering the coverage engine,
+**Tests:** 65 pytest tests, all passing, covering the coverage engine,
 stimulus constraints, directed DUT corners, every injected bug, and
 full-campaign closure.
 
@@ -96,6 +96,10 @@ full-campaign closure.
 - **Campaign runner + CLI** — coverage-closure campaigns and
   bug-injection sweeps with a text report; exit code reflects
   pass/fail for CI.
+- **Multi-seed regression + sign-off gates** — closure across seed
+  sets aggregated per DUT (closure rate, median/worst transactions,
+  persistent coverage holes uncovered on every seed), explicit
+  sign-off gates with failure reasons, JSON/Markdown reports.
 
 ## Architecture
 
@@ -115,7 +119,8 @@ src/hw_verify/
   campaign.py      closure campaigns, bug sweeps, report dataclasses
   cli.py           hw-verify command
 examples/          run_campaign.py, bug_hunt.py
-tests/             59 pytest tests
+  regression.py  multi-seed regression, hole analysis, sign-off gates
+tests/             65 pytest tests
 ```
 
 Each environment step generates one constrained-random transaction,
@@ -128,7 +133,7 @@ even when a bug is injected.
 
 ```bash
 pip install -e ".[dev]"     # stdlib-only runtime; pytest for tests
-python -m pytest            # 59 tests
+python -m pytest            # 65 tests
 hw-verify --seed 42         # full campaign: closure + bug injection
 hw-verify --dut cache --bugs-only
 python examples/bug_hunt.py cache_no_dirty_writeback 42
@@ -185,6 +190,33 @@ cache-scoreboard: FAIL (55 checked, 1 field mismatches; first: txn 54 [read addr
   txn 54 [read addr=0x0b68] field read_data: expected 3026113008, got 0
 
 Coverage at detection: 87.0% (47/54 bins) after 55 transactions
+```
+
+## Multi-seed regression and sign-off gates
+
+One seed closing coverage proves little; `run_regression` runs closure
+for every (DUT, seed) pair — optionally plus the bug-injection sweep —
+and aggregates per DUT: closure rate, median/worst transactions to
+closure, total mismatches, and **persistent holes** (bins uncovered on
+*every* seed: suspect unreachable or missing stimulus, vs. one unlucky
+seed). `evaluate_signoff` applies explicit gates (closure rate,
+mismatch budget, all bugs caught) and lists every failure reason;
+requiring bug evidence from a closure-only regression fails rather
+than silently passing. Reports render as JSON (CI artifact) or
+Markdown. Simulated DUTs throughout — methodology evidence, not
+silicon sign-off.
+
+```python
+from hw_verify import evaluate_signoff, run_regression
+
+report = run_regression(duts=("fifo", "cache"), seeds=(42, 43),
+                        include_bugs=True)
+print(report.to_markdown())
+# | fifo | 100% (2/2) | 225 | 250 | 100.00% | 0 | none |
+# | cache | 100% (2/2) | 150 | 150 | 100.00% | 0 | none |
+print(evaluate_signoff(report).summary())
+# SIGN-OFF PASS: all regression gates met
+open("regression.json", "w").write(report.to_json())
 ```
 
 ## Limitations

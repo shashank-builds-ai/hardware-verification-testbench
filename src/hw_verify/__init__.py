@@ -20,6 +20,13 @@ from .coverage import CoverageGroup, Coverpoint, Cross, IllegalBinHit
 from .dut import ALU, AluOp, AluResult, CacheController, CacheResult, FifoOutputs, SyncFIFO
 from .environments import AluEnv, CacheEnv, Environment, FifoEnv, make_env
 from .reference import AluReference, CacheReference, FifoReference
+from .regression import (
+    DutRegression,
+    RegressionReport,
+    SignoffResult,
+    evaluate_signoff,
+    run_regression,
+)
 from .scoreboard import Mismatch, Scoreboard
 from .stimulus import (
     ConstraintError,
@@ -52,6 +59,7 @@ __all__ = [
     "ConstraintError",
     "ConstraintSet",
     "CoverageGroup",
+    "DutRegression",
     "Coverpoint",
     "Cross",
     "Environment",
@@ -74,4 +82,8 @@ __all__ = [
     "run_closure",
     "run_full_campaign",
     "weighted_choice",
+    "RegressionReport",
+    "SignoffResult",
+    "evaluate_signoff",
+    "run_regression",
 ]
